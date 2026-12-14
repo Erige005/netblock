@@ -25,13 +25,12 @@ button {
 }
 button.ghost { width: 100%; background: var(--chip); color: var(--fg); margin-bottom: 10px; }
 #list { list-style: none; padding: 0; margin: 8px 0 0; max-height: 300px; overflow-y: auto; }
-#list li {
-  display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line);
-}
-#list .v { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#list li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+#list .line { display: flex; align-items: center; gap: 6px; }
+#list .v { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 #list .t { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--chip); color: var(--muted); }
-#list .x { background: none; color: var(--muted); padding: 0 4px; font-size: 15px; }
-#list .x:hover { color: var(--accent); }
+.x { background: none; color: var(--muted); padding: 0 4px; font-size: 15px; }
+.x:hover { color: var(--accent); }
 #list .ips { display: block; font-size: 11px; color: var(--muted); }
 #msg { color: var(--accent); font-size: 12px; min-height: 1em; margin: 6px 0 0; }
 button.full { width: 100%; margin-bottom: 6px; }
@@ -47,5 +46,15 @@ input[type="time"] {
 }
 .days input { display: none; }
 .days label:has(input:checked) { background: var(--accent); color: #fff; }
-#list .sch { display: block; font-size: 11px; color: var(--muted); }
+#list .sch { display: block; font-size: 11px; color: var(--muted); white-space: pre-line; }
 #list li.off .v { opacity: .5; }
+.range { padding: 6px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; }
+.range .row { margin: 0 0 6px; }
+.range .days { margin: 0; }
+button.small { padding: 3px 8px; font-size: 12px; margin-bottom: 6px; }
+.editor { margin-top: 6px; padding: 6px; background: var(--chip); border-radius: 6px; }
+.editor .range { background: var(--bg); }
+.editor button.ghost { width: auto; margin: 0; background: var(--bg); }
+.editor .ranges button.small { width: 100%; }
+.hint { margin: 0 0 6px; font-size: 11px; color: var(--muted); }
+.row.end { justify-content: flex-end; gap: 6px; margin-bottom: 0; }

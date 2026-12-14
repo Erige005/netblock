@@ -1,10 +1,16 @@
 import { parseEntry, resolveIPs } from "./rules.js";
-import { isActive, sync } from "./schedule.js";
+import { isActive, schedulesOf, sync } from "./schedule.js";
 
 const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
 
 let entries = [];
 let nextId = 1;
+let editing = null; // value của mục đang mở bảng sửa giờ
 
 async function load() {
   const s = await chrome.storage.local.get({ entries: [], nextId: 1 });
@@ -16,30 +22,77 @@ async function load() {
 const save = () => chrome.storage.local.set({ entries, nextId });
 
 const DAY_NAMES = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-
-function readSchedule() {
-  if (!$("useSchedule").checked) return null;
-  const days = [...$("days").querySelectorAll("input:checked")].map((i) => +i.value);
-  const from = $("from").value, to = $("to").value;
-  if (!days.length || !from || !to) return undefined;
-  return { days, from, to };
-}
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DEFAULT_RANGE = { days: [1, 2, 3, 4, 5], from: "08:00", to: "17:00" };
 
 function scheduleText(s) {
-  const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => s.days.includes(d)).map((d) => DAY_NAMES[d]);
+  const days = WEEK.filter((d) => s.days.includes(d)).map((d) => DAY_NAMES[d]);
   return `${s.from}–${s.to} · ${days.length === 7 ? "mỗi ngày" : days.join(" ")}`;
 }
+
+// Một khung giờ: ô từ/đến + chọn ngày. read() trả null nếu chưa hợp lệ.
+function rangeEditor(range, onRemove) {
+  const from = el("input", { type: "time", value: range.from });
+  const to = el("input", { type: "time", value: range.to });
+  const days = WEEK.map((d) =>
+    el("label", {}, el("input", { type: "checkbox", value: d, checked: range.days.includes(d) }), DAY_NAMES[d]));
+  const head = el("div", { className: "row" }, el("span", {}, "Từ ", from, " đến ", to),
+    el("button", { type: "button", className: "x", textContent: "×", title: "Xoá khung này", onclick: onRemove }));
+  const node = el("div", { className: "range" }, head, el("div", { className: "days" }, ...days));
+  node.read = () => {
+    const picked = days.map((l) => l.firstChild).filter((i) => i.checked).map((i) => +i.value);
+    return picked.length && from.value && to.value ? { days: picked, from: from.value, to: to.value } : null;
+  };
+  return node;
+}
+
+// Danh sách nhiều khung giờ có nút thêm/xoá. read() trả undefined nếu có khung chưa hợp lệ.
+function rangeList(ranges) {
+  const box = el("div", { className: "ranges" });
+  const addBtn = el("button", { type: "button", className: "ghost small", textContent: "+ Thêm khung giờ",
+    onclick: () => add(DEFAULT_RANGE) });
+  const add = (r) => {
+    const ed = rangeEditor(r, () => ed.remove());
+    box.insertBefore(ed, addBtn);
+  };
+  box.append(addBtn);
+  ranges.forEach(add);
+  box.read = () => {
+    const list = [...box.querySelectorAll(".range")].map((r) => r.read());
+    return list.includes(null) ? undefined : list;
+  };
+  return box;
+}
+
+const formRanges = rangeList([DEFAULT_RANGE]);
+$("schedule").append(formRanges);
 
 function msg(text) {
   $("msg").textContent = text || "";
 }
 
+// Lưu entries rồi áp rule; lỗi thì quay về prev
+async function commit(prev) {
+  await save();
+  try {
+    await sync();
+    return true;
+  } catch (err) {
+    entries = prev;
+    await save();
+    await sync().catch(() => {});
+    msg("Lỗi: " + err.message);
+    return false;
+  } finally {
+    render();
+  }
+}
+
 async function addMany(lines) {
   msg();
   const resolve = $("resolve").checked;
-  const schedule = readSchedule();
-  if (schedule === undefined) { msg("Chọn ít nhất một ngày và giờ"); return []; }
-  let count = 0;
+  const schedules = $("useSchedule").checked ? formRanges.read() : [];
+  if (!schedules) { msg("Mỗi khung giờ cần ít nhất một ngày và đủ giờ"); return []; }
   const added = [];
   const bad = [];
 
@@ -49,42 +102,53 @@ async function addMany(lines) {
     if (entries.some((x) => x.value === e.value) || added.some((x) => x.value === e.value)) continue;
 
     const ruleIds = [nextId++];
-
     let ips = [];
     if (resolve && e.type === "domain") {
       ips = await resolveIPs(e.value).catch(() => []);
       for (const _ of ips) ruleIds.push(nextId++);
     }
-    count += ruleIds.length;
-    added.push({ ...e, ruleIds, ips, ...(schedule && { schedule }) });
+    added.push({ ...e, ruleIds, ips, schedules });
   }
 
-  if (count) {
+  if (added.length) {
     const prev = entries;
     entries = [...added, ...entries];
-    await save();
-    try {
-      await sync();
-    } catch (err) {
-      entries = prev;
-      await save();
-      await sync().catch(() => {});
-      msg("Lỗi: " + err.message);
-      return [];
-    }
-    render();
+    if (!(await commit(prev))) return [];
   }
   if (bad.length) msg("Không hiểu: " + bad.join(", "));
   return added;
 }
 
 async function remove(value) {
-  const e = entries.find((x) => x.value === value);
-  if (!e) return;
-  entries = entries.filter((x) => x !== e);
-  await save();
-  await sync();
-  render();
+  const prev = entries;
+  entries = entries.filter((x) => x.value !== value);
+  await commit(prev);
+}
+
+async function setSchedules(value, schedules) {
+  const prev = entries;
+  entries = entries.map((x) => {
+    if (x.value !== value) return x;
+    const { schedule, ...rest } = x;
+    return { ...rest, schedules };
+  });
+  editing = null;
+  await commit(prev);
+}
+
+function editorFor(e) {
+  const list = rangeList(schedulesOf(e));
+  const ok = el("button", { type: "button", textContent: "Lưu", onclick: () => {
+    const s = list.read();
+    if (!s) return msg("Mỗi khung giờ cần ít nhất một ngày và đủ giờ");
+    msg();
+    setSchedules(e.value, s);
+  } });
+  const cancel = el("button", { type: "button", className: "ghost", textContent: "Huỷ",
+    onclick: () => { editing = null; render(); } });
+  return el("div", { className: "editor" },
+    el("p", { className: "hint", textContent: "Không có khung nào = luôn chặn" }),
+    list, el("div", { className: "row end" }, cancel, ok));
 }
 
 function render() {
@@ -93,34 +157,21 @@ function render() {
   list.replaceChildren();
   for (const e of entries) {
     if (q && !e.value.includes(q)) continue;
-    const li = document.createElement("li");
     const on = isActive(e);
-    if (!on) li.classList.add("off");
-    const v = document.createElement("span");
-    v.className = "v";
-    v.textContent = e.value;
-    v.title = e.value;
-    if (e.ips?.length) {
-      const ips = document.createElement("span");
-      ips.className = "ips";
-      ips.textContent = e.ips.join(", ");
-      v.append(ips);
-    }
-    if (e.schedule) {
-      const sch = document.createElement("span");
-      sch.className = "sch";
-      sch.textContent = `${on ? "Đang chặn" : "Tạm mở"} · ${scheduleText(e.schedule)}`;
-      v.append(sch);
-    }
-    const t = document.createElement("span");
-    t.className = "t";
-    t.textContent = e.type;
-    const x = document.createElement("button");
-    x.className = "x";
-    x.textContent = "×";
-    x.title = "Bỏ chặn";
-    x.onclick = () => remove(e.value);
-    li.append(v, t, x);
+    const ranges = schedulesOf(e);
+
+    const v = el("span", { className: "v", title: "Bấm để sửa giờ chặn" }, e.value);
+    v.onclick = () => { editing = editing === e.value ? null : e.value; render(); };
+    if (e.ips?.length) v.append(el("span", { className: "ips", textContent: e.ips.join(", ") }));
+    v.append(el("span", { className: "sch", textContent: ranges.length
+      ? `${on ? "Đang chặn" : "Tạm mở"} · ${ranges.map(scheduleText).join("\n")}`
+      : "Luôn chặn" }));
+
+    const li = el("li", { className: on ? "" : "off" },
+      el("div", { className: "line" }, v,
+        el("span", { className: "t", textContent: e.type }),
+        el("button", { className: "x", textContent: "×", title: "Bỏ chặn", onclick: () => remove(e.value) })));
+    if (editing === e.value) li.append(editorFor(e));
     list.append(li);
   }
   $("count").textContent = `${entries.length} mục`;

@@ -1,14 +1,21 @@
 import { blockRule } from "./rules.js";
 
-// schedule: { days: [0..6] (0 = CN), from: "HH:MM", to: "HH:MM" }; from > to = qua đêm
+// Khung giờ: { days: [0..6] (0 = CN), from: "HH:MM", to: "HH:MM" }; from > to = qua đêm.
+// entry.schedules rỗng/không có = luôn chặn.
 const mins = (hhmm) => {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 };
 
+// Bản cũ lưu một khung ở entry.schedule
+export const schedulesOf = (e) => e.schedules || (e.schedule ? [e.schedule] : []);
+
 export function isActive(entry, now = new Date()) {
-  const s = entry.schedule;
-  if (!s) return true;
+  const list = schedulesOf(entry);
+  return !list.length || list.some((s) => inRange(s, now));
+}
+
+function inRange(s, now) {
   const t = now.getHours() * 60 + now.getMinutes();
   const day = now.getDay();
   const from = mins(s.from), to = mins(s.to);
@@ -21,9 +28,8 @@ export function isActive(entry, now = new Date()) {
 function nextBoundary(entries, now = new Date()) {
   let next = Infinity;
   for (const e of entries) {
-    if (!e.schedule) continue;
-    for (let d = 0; d <= 7; d++) {
-      for (const hhmm of [e.schedule.from, e.schedule.to]) {
+    for (const s of schedulesOf(e)) for (let d = 0; d <= 7; d++) {
+      for (const hhmm of [s.from, s.to]) {
         const m = mins(hhmm);
         const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d,
           Math.floor(m / 60), m % 60).getTime();

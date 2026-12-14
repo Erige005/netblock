@@ -19,7 +19,7 @@ Nhập nhiều mục cùng lúc (mỗi dòng / dấu phẩy), `Ctrl/Cmd + Enter`
 
 ## Chặn theo giờ
 
-Tick **Theo giờ**, chọn khung giờ và các ngày trong tuần rồi bấm Chặn. Khung qua đêm (vd `22:00–06:00`) tính từ ngày được chọn sang sáng hôm sau.
+Tick **Theo giờ**, chọn một hoặc nhiều khung giờ (mỗi khung có ngày riêng) rồi bấm Chặn. Bấm vào tên một trang trong danh sách để sửa/thêm/xoá khung giờ của trang đó; không còn khung nào thì trang bị chặn luôn. Khung qua đêm (vd `22:00–06:00`) tính từ ngày được chọn sang sáng hôm sau.
 Service worker chỉ thức dậy đúng lúc tới mốc giờ (qua `chrome.alarms`) để bật/tắt rule rồi ngủ lại, không chạy liên tục.
 
 ## Cài
