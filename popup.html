@@ -14,8 +14,23 @@
     <textarea id="input" rows="3" placeholder="facebook.com&#10;1.2.3.4&#10;10.0.0.0/8&#10;*://*/ads/*"></textarea>
     <div class="row">
       <label><input type="checkbox" id="resolve" checked> Chặn cả IP của domain</label>
-      <button type="submit">Chặn</button>
+      <label><input type="checkbox" id="useSchedule"> Theo giờ</label>
     </div>
+    <div id="schedule" hidden>
+      <div class="row">
+        <span>Từ <input type="time" id="from" value="08:00"> đến <input type="time" id="to" value="17:00"></span>
+      </div>
+      <div class="days" id="days">
+        <label><input type="checkbox" value="1" checked>T2</label>
+        <label><input type="checkbox" value="2" checked>T3</label>
+        <label><input type="checkbox" value="3" checked>T4</label>
+        <label><input type="checkbox" value="4" checked>T5</label>
+        <label><input type="checkbox" value="5" checked>T6</label>
+        <label><input type="checkbox" value="6">T7</label>
+        <label><input type="checkbox" value="0">CN</label>
+      </div>
+    </div>
+    <button type="submit" class="full">Chặn</button>
   </form>
   <button id="blockCurrent" class="ghost">Chặn trang đang mở</button>
 

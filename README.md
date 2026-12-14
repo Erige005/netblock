@@ -1,7 +1,7 @@
 # NetBlock
 
 Extension Chrome (Manifest V3) chặn trang web ở tầng request mạng bằng `declarativeNetRequest`.
-Request bị Chrome huỷ trước khi gửi đi (`ERR_BLOCKED_BY_CLIENT`) — không có trang "bị chặn" giả, không content script, không service worker chạy nền, không gọi về server nào.
+Request bị Chrome huỷ trước khi gửi đi (`ERR_BLOCKED_BY_CLIENT`) — không có trang "bị chặn" giả, không content script, không gọi về server nào.
 
 ## Chặn được gì
 
@@ -16,6 +16,11 @@ Request bị Chrome huỷ trước khi gửi đi (`ERR_BLOCKED_BY_CLIENT`) — k
 Tuỳ chọn **Chặn cả IP của domain**: khi thêm domain, phân giải A/AAAA qua DNS-over-HTTPS (Cloudflare) rồi chặn luôn các IP đó, để không vượt được bằng cách gõ IP.
 
 Nhập nhiều mục cùng lúc (mỗi dòng / dấu phẩy), `Ctrl/Cmd + Enter` để thêm. Nút **Chặn trang đang mở** chặn host của tab hiện tại và tải lại tab.
+
+## Chặn theo giờ
+
+Tick **Theo giờ**, chọn khung giờ và các ngày trong tuần rồi bấm Chặn. Khung qua đêm (vd `22:00–06:00`) tính từ ngày được chọn sang sáng hôm sau.
+Service worker chỉ thức dậy đúng lúc tới mốc giờ (qua `chrome.alarms`) để bật/tắt rule rồi ngủ lại, không chạy liên tục.
 
 ## Cài
 

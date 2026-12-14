@@ -1,12 +1,23 @@
 {
   "manifest_version": 3,
   "name": "NetBlock",
-  "version": "1.0.0",
-  "description": "Chặn trang web ở tầng request mạng (domain, IP, dải CIDR). Không content script, không chạy nền.",
-  "permissions": ["declarativeNetRequest", "storage", "activeTab"],
-  "host_permissions": ["https://cloudflare-dns.com/*"],
+  "version": "1.1.0",
+  "description": "Chặn trang web ở tầng request mạng (domain, IP, dải CIDR). Hỗ trợ chặn theo giờ. Không content script.",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "activeTab",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://cloudflare-dns.com/*"
+  ],
   "action": {
     "default_title": "NetBlock",
     "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
   }
 }
