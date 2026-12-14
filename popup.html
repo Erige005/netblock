@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>NetBlock</h1>
+    <span id="count"></span>
+  </header>
+
+  <form id="add">
+    <textarea id="input" rows="3" placeholder="facebook.com&#10;1.2.3.4&#10;10.0.0.0/8&#10;*://*/ads/*"></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="resolve" checked> Chặn cả IP của domain</label>
+      <button type="submit">Chặn</button>
+    </div>
+  </form>
+  <button id="blockCurrent" class="ghost">Chặn trang đang mở</button>
+
+  <input id="filter" placeholder="Lọc danh sách…">
+  <ul id="list"></ul>
+  <p id="msg"></p>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
